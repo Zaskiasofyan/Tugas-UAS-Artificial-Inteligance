@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+dist/
+build/
+
+venv/
+.env/
+.env.local
+__pycache__/
+*.pyc
+
+.DS_Store
+Thumbs.db

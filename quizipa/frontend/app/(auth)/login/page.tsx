@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Mail, Lock, User } from 'lucide-react';
 import apiClient from '@/lib/api-client';
@@ -56,6 +56,7 @@ export default function LoginPage() {
       const { access_token, user } = response.data;
       setToken(access_token);
       setUser(user);
+      localStorage.setItem('auth_token', access_token);
 
       if (user.role === 'student') {
         router.push('/student/dashboard');

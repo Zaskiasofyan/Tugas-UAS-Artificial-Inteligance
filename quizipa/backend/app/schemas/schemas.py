@@ -101,7 +101,7 @@ class QuestionCreate(BaseModel):
 class Question(QuestionCreate):
     """Question response"""
     id: str
-    order: int
+    order: int = 0
     created_at: datetime
 
     class Config:

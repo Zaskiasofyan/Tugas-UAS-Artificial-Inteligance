@@ -3,69 +3,54 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
-import DashboardLayout from '@/components/DashboardLayout';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { BookOpen, Target, Trophy, Zap, TrendingUp, Award } from 'lucide-react';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-
-// Mock data
-const studentStats = {
-  totalPoints: 2450,
-  quizzesCompleted: 24,
-  categoriesMastered: 6,
-  classRanking: '#3',
-  userName: 'Ahmad Rizky',
-  userAvatar: undefined,
-};
-
-const categoryProgress = [
-  { name: 'Alkali Metals', value: 90, completed: true },
-  { name: 'Alkaline Earth Metals', value: 75, completed: true },
-  { name: 'Transition Metals', value: 60, completed: false },
-  { name: 'Noble Gases', value: 85, completed: true },
-  { name: 'Metalloids', value: 40, completed: false },
-  { name: 'Reactive Non-Metals', value: 55, completed: false },
-];
-
-const weeklyActivity = [
-  { day: 'Sen', quizzes: 2, points: 180 },
-  { day: 'Sel', quizzes: 3, points: 270 },
-  { day: 'Rab', quizzes: 1, points: 95 },
-  { day: 'Kam', quizzes: 2, points: 190 },
-  { day: 'Jum', quizzes: 4, points: 380 },
-  { day: 'Sab', quizzes: 2, points: 160 },
-  { day: 'Min', quizzes: 1, points: 85 },
-];
-
-const recentActivities = [
-  { id: 1, type: 'quiz_completed', category: 'Noble Gases', score: 90, time: '2 jam lalu' },
-  { id: 2, type: 'quiz_completed', category: 'Alkali Metals', score: 75, time: 'Kemarin' },
-  { id: 3, type: 'material_read', category: 'Transition', action: 'Selesai', time: '2 hari lalu' },
-  { id: 4, type: 'quiz_completed', category: 'Metalloids', score: 65, time: '3 hari lalu' },
-  { id: 5, type: 'quiz_completed', category: 'Noble Gases', score: 85, time: '4 hari lalu' },
-];
-
-const COLORS = ['#6C63FF', '#00D4FF', '#FF6B6B', '#FFD166', '#06D6A0'];
-
-const navItems = [
-  { label: 'Dashboard', href: '/student/dashboard', icon: <BookOpen size={20} /> },
-  { label: 'Materi', href: '/student/materials', icon: <Zap size={20} /> },
-  { label: 'Kuis', href: '/student/quiz', icon: <Target size={20} /> },
-  { label: 'Hasil', href: '/student/results', icon: <Award size={20} /> },
-  { label: 'Feedback', href: '/student/feedback', icon: <TrendingUp size={20} /> },
-];
+import { Zap, TrendingUp, Award, BarChart3 } from 'lucide-react';
+import { Card, CardHeader, CardBody } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import ProgressBar from '@/components/ui/ProgressBar';
+import { BarChartComponent } from '@/components/Charts';
+import Navbar from '@/components/Navbar';
 
 export default function StudentDashboard() {
   const router = useRouter();
   const { user, token } = useAuthStore();
+
   const [isLoading, setIsLoading] = useState(true);
+  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [dashboardError, setDashboardError] = useState('');
 
   useEffect(() => {
-    if (!token || !user) {
-      router.push('/login');
-    }
-    setIsLoading(false);
+    const fetchDashboard = async () => {
+      if (!token || !user) {
+        router.push('/login');
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          'http://localhost:8000/api/quiz/student/dashboard-summary',
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.detail || data.message || 'Gagal mengambil dashboard');
+        }
+
+        setDashboardData(data);
+      } catch (err: any) {
+        console.error('Failed to fetch dashboard:', err);
+        setDashboardError(err.message || 'Gagal mengambil dashboard');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboard();
   }, [token, user, router]);
 
   if (isLoading) {
@@ -78,42 +63,48 @@ export default function StudentDashboard() {
     );
   }
 
-  const progressData = [
-    { name: 'Alkali Metals', percentage: 90 },
-    { name: 'Alkaline Earth', percentage: 75 },
-    { name: 'Transition', percentage: 60 },
-    { name: 'Noble Gases', percentage: 85 },
-    { name: 'Metalloids', percentage: 40 },
-    { name: 'Reactive Non-Metals', percentage: 55 },
-  ];
+  if (dashboardError) {
+    return (
+      <main className="bg-dark-bg min-h-screen">
+        <Navbar />
+        <div className="pt-24 max-w-4xl mx-auto px-6 text-center">
+          <p className="text-danger mb-4">{dashboardError}</p>
+          <Button variant="primary" onClick={() => router.push('/quiz')}>
+            Mulai Kuis
+          </Button>
+        </div>
+      </main>
+    );
+  }
 
-  const chartData = [
-    { name: 'Alkali Metals', score: 90 },
-    { name: 'Alkaline Earth', score: 75 },
-    { name: 'Transition Metals', score: 60 },
-    { name: 'Noble Gases', score: 85 },
-    { name: 'Metalloids', score: 40 },
-  ];
+  const progressData = dashboardData?.progress_by_category || [];
 
-  const recentActivities = [
-    { id: '1', type: 'quiz', description: 'Selesai kuis Noble Gases', timestamp: '2 jam lalu', score: '90/100' },
-    { id: '2', type: 'quiz', description: 'Kuis Alkali Metals', timestamp: 'Kemarin', score: '75/100' },
-    { id: '3', type: 'study', description: 'Baca Materi Transition', timestamp: '2 hari lalu', score: 'Selesai' },
-    { id: '4', type: 'quiz', description: 'Kuis Metalloids', timestamp: '3 hari lalu', score: '65/100' },
-  ];
+  const chartData = progressData.map((item: any) => ({
+    name: item.name,
+    score: item.percentage,
+  }));
+
+  const recentActivities = dashboardData?.recent_activities || [];
+
+  const totalPoints = dashboardData?.total_points || 0;
+  const quizCompleted = dashboardData?.quiz_completed || 0;
+  const categoriesMastered = dashboardData?.categories_mastered || 0;
+  const totalCategories = dashboardData?.total_categories || 11;
+  const ranking = dashboardData?.ranking || '-';
 
   return (
     <main className="bg-dark-bg min-h-screen">
       <Navbar />
-      
+
       <div className="pt-24 pb-20 max-w-7xl mx-auto px-6">
         {/* Welcome Section */}
         <div className="glass p-8 rounded-2xl mb-8 border border-primary/20">
           <h1 className="text-4xl font-bold mb-2">
-            Halo, <span className="gradient-text">{user.name}!</span>
+            Halo, <span className="gradient-text">{user?.name}!</span>
           </h1>
+
           <p className="text-gray-400">
-            Kamu sudah selesai 6/10 kategori • Semangat terus!
+            Kamu sudah selesai {quizCompleted}/{totalCategories} kuis • Semangat terus!
           </p>
         </div>
 
@@ -123,7 +114,9 @@ export default function StudentDashboard() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-gray-400 text-sm mb-1">Total Poin</p>
-                <p className="text-3xl font-bold text-warning">2,450</p>
+                <p className="text-3xl font-bold text-warning">
+                  {totalPoints.toLocaleString('id-ID')}
+                </p>
               </div>
               <Zap className="text-warning" size={24} />
             </div>
@@ -133,9 +126,11 @@ export default function StudentDashboard() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-gray-400 text-sm mb-1">Quiz Selesai</p>
-                <p className="text-3xl font-bold text-secondary">24</p>
+                <p className="text-3xl font-bold text-secondary">
+                  {quizCompleted}
+                </p>
               </div>
-              <BarChartIcon className="text-secondary" size={24} />
+              <BarChart3 className="text-secondary" size={24} />
             </div>
           </Card>
 
@@ -143,7 +138,9 @@ export default function StudentDashboard() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-gray-400 text-sm mb-1">Kategori Dikuasai</p>
-                <p className="text-3xl font-bold text-success">6/11</p>
+                <p className="text-3xl font-bold text-success">
+                  {categoriesMastered}/{totalCategories}
+                </p>
               </div>
               <Award className="text-success" size={24} />
             </div>
@@ -153,29 +150,46 @@ export default function StudentDashboard() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-gray-400 text-sm mb-1">Ranking Kelas</p>
-                <p className="text-3xl font-bold text-danger">#3</p>
+                <p className="text-3xl font-bold text-danger">
+                  #{ranking}
+                </p>
               </div>
               <TrendingUp className="text-danger" size={24} />
             </div>
           </Card>
         </div>
 
-        {/* Progress and Chart */}
+        {/* Progress and Activity */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
           {/* Progress Section */}
           <Card className="lg:col-span-2">
             <CardHeader>
-              <h2 className="text-2xl font-bold">Progres Kategori Tabel Periodik</h2>
+              <h2 className="text-2xl font-bold">
+                Progres Kategori Tabel Periodik
+              </h2>
             </CardHeader>
+
             <CardBody className="space-y-6">
-              {progressData.map((item) => (
-                <ProgressBar
-                  key={item.name}
-                  value={item.percentage}
-                  label={item.name}
-                  variant={item.percentage >= 80 ? 'success' : item.percentage >= 60 ? 'warning' : 'danger'}
-                />
-              ))}
+              {progressData.length === 0 ? (
+                <p className="text-gray-400 text-sm">
+                  Belum ada progress. Mulai kerjakan kuis dulu ya.
+                </p>
+              ) : (
+                progressData.map((item: any) => (
+                  <ProgressBar
+                    key={item.name}
+                    value={item.percentage}
+                    label={item.name}
+                    variant={
+                      item.percentage >= 80
+                        ? 'success'
+                        : item.percentage >= 60
+                          ? 'warning'
+                          : 'danger'
+                    }
+                  />
+                ))
+              )}
             </CardBody>
           </Card>
 
@@ -184,19 +198,36 @@ export default function StudentDashboard() {
             <CardHeader>
               <h2 className="text-xl font-bold">Aktivitas Terbaru</h2>
             </CardHeader>
+
             <CardBody className="space-y-3">
-              {recentActivities.map((activity) => (
-                <div
-                  key={activity.id}
-                  className="pb-3 border-b border-dark-border last:border-0 last:pb-0"
-                >
-                  <p className="text-sm font-medium text-white">{activity.description}</p>
-                  <div className="flex justify-between items-center mt-1">
-                    <p className="text-xs text-gray-500">{activity.timestamp}</p>
-                    <span className="text-xs font-semibold text-primary">{activity.score}</span>
+              {recentActivities.length === 0 ? (
+                <p className="text-gray-400 text-sm">
+                  Belum ada aktivitas kuis.
+                </p>
+              ) : (
+                recentActivities.map((activity: any) => (
+                  <div
+                    key={activity.id}
+                    className="pb-3 border-b border-dark-border last:border-0 last:pb-0"
+                  >
+                    <p className="text-sm font-medium text-white">
+                      {activity.description}
+                    </p>
+
+                    <div className="flex justify-between items-center mt-1">
+                      <p className="text-xs text-gray-500">
+                        {activity.timestamp
+                          ? new Date(activity.timestamp).toLocaleString('id-ID')
+                          : '-'}
+                      </p>
+
+                      <span className="text-xs font-semibold text-primary">
+                        {activity.score}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))
+              )}
             </CardBody>
           </Card>
         </div>
@@ -204,16 +235,34 @@ export default function StudentDashboard() {
         {/* Chart */}
         <Card>
           <CardHeader>
-            <h2 className="text-2xl font-bold">Rata-rata Nilai per Kategori</h2>
+            <h2 className="text-2xl font-bold">
+              Rata-rata Nilai per Kategori
+            </h2>
           </CardHeader>
+
           <CardBody>
-            <BarChartComponent data={chartData} dataKey="score" xAxisKey="name" />
+            {chartData.length === 0 ? (
+              <p className="text-gray-400 text-sm">
+                Belum ada data nilai untuk ditampilkan.
+              </p>
+            ) : (
+              <BarChartComponent
+                data={chartData}
+                dataKey="score"
+                xAxisKey="name"
+                type="bar"
+              />
+            )}
           </CardBody>
         </Card>
 
         {/* CTA Button */}
         <div className="mt-12 flex justify-center">
-          <Button variant="primary" size="lg" onClick={() => router.push('/quiz')}>
+          <Button
+            variant="primary"
+            size="lg"
+            onClick={() => router.push('/quiz')}
+          >
             Mulai Kuis Baru →
           </Button>
         </div>

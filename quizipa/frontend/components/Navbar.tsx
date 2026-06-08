@@ -4,11 +4,13 @@ import React from 'react';
 import { useAuthStore } from '@/lib/store';
 import Link from 'next/link';
 import { LogOut, Menu, X } from 'lucide-react';
-import Button from './ui/Button';
+import { Button } from './ui/Button';
 
 export default function Navbar() {
   const { user, logout } = useAuthStore();
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+
+  const dashboardRoute = user?.role === 'teacher' ? '/teacher/dashboard' : '/student/dashboard';
 
   return (
     <nav className="glass fixed top-0 left-0 right-0 z-50 border-b border-dark-border">
@@ -21,7 +23,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-8">
           {user ? (
             <>
-              <Link href="/dashboard" className="text-gray-300 hover:text-white transition">
+              <Link href={dashboardRoute} className="text-gray-300 hover:text-white transition">
                 Dashboard
               </Link>
               <Link href="/quiz" className="text-gray-300 hover:text-white transition">
@@ -75,7 +77,7 @@ export default function Navbar() {
         <div className="md:hidden border-t border-dark-border p-4 bg-dark-card/50">
           {user ? (
             <div className="space-y-4">
-              <Link href="/dashboard" className="block text-gray-300 hover:text-white">
+              <Link href={dashboardRoute} className="block text-gray-300 hover:text-white">
                 Dashboard
               </Link>
               <Link href="/quiz" className="block text-gray-300 hover:text-white">

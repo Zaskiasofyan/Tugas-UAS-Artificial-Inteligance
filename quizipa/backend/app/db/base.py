@@ -1,5 +1,5 @@
 """
-Base database model with common fields
+Base database model with common fields (MySQL-compatible)
 """
 from datetime import datetime
 
@@ -13,16 +13,16 @@ class Base(DeclarativeBase):
 
 
 class TimestampMixin:
-    """Mixin to add created_at and updated_at timestamps"""
-    
+    """Mixin to add created_at and updated_at timestamps (MySQL-compatible)"""
+
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        DateTime,  # No timezone=True for MySQL compatibility
         server_default=func.now(),
-        nullable=False
+        nullable=False,
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
+        DateTime,  # No timezone=True for MySQL compatibility
         server_default=func.now(),
         onupdate=func.now(),
-        nullable=False
+        nullable=False,
     )

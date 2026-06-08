@@ -1,12 +1,9 @@
 import Navbar from '@/components/Navbar';
-import { Button } from 'lucide-react';
 import Link from 'next/link';
-
 export default function Home() {
-  return (
+  return(
     <main className="bg-dark-bg min-h-screen">
       <Navbar />
-      
       <section className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden pt-20">
         {/* Animated background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">

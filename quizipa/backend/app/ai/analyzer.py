@@ -1,13 +1,8 @@
 """
 AI and NLP utilities for QUIZIPA
 """
-import asyncio
-from typing import Optional, Dict, List
+from typing import Optional, Dict, List, Tuple
 from dataclasses import dataclass
-
-import numpy as np
-from transformers import pipeline, AutoTokenizer, AutoModelForSequenceClassification
-from sklearn.feature_extraction.text import TfidfVectorizer
 
 from app.core.config import settings
 
@@ -22,29 +17,56 @@ class SentimentResult:
     recommendation: str
 
 
-class LexiconEmotionAnalyzer:
-    """Lexicon-based emotion detection"""
+class SimpleSentimentAnalyzer:
+    """Simple lexicon-based sentiment analyzer (fallback when BERT is not available)"""
+    
+    POSITIVE_WORDS = [
+        "good", "easy", "fun", "understand", "helpful", "great", "excellent", "amazing",
+        "wonderful", "fantastic", "brilliant", "perfect", "awesome", "loved", "best",
+        "bagus", "mudah", "menyenangkan", "paham", "membantu", "hebat", "luar biasa",
+        "mantap", "keren", "senang", "bahagia", "gembira"
+    ]
+    
+    NEGATIVE_WORDS = [
+        "difficult", "confusing", "do not understand", "bad", "hard", "boring", "terrible",
+        "awful", "horrible", "poor", "worst", "hate", "dislike",
+        "sulit", "susah", "membingungkan", "buruk", "jelek", "tidak paham", "membosankan",
+        "frustrasi", "kesal", "marah", "bingung", "rumit"
+    ]
     
     EMOTIONS = {
-        'happy': ['senang', 'bahagia', 'gembira', 'seru', 'menyenangkan', 'keren', 'mantap', 'luar biasa'],
-        'sad': ['sedih', 'kecewa', 'jelek', 'buruk', 'sial', 'boseang'],
-        'confused': ['bingung', 'kebingungan', 'tidak mengerti', 'sulit', 'rumit', 'unclear'],
-        'frustrated': ['frustrasi', 'kesal', 'marah', 'membosankan', 'jelek', 'terlalu sulit'],
-        'neutral': ['biasa', 'ok', 'lumayan', 'cukup', 'standar'],
+        'happy': POSITIVE_WORDS,
+        'sad': NEGATIVE_WORDS,
+        'confused': ['confusing', 'confused', 'unclear', 'bingung', 'membingungkan'],
+        'frustrated': ['difficult', 'hard', 'frustrat', 'kesal', 'marah'],
+        'neutral': ['ok', 'okay', 'average', 'biasa', 'lumayan', 'cukup'],
     }
     
     @staticmethod
-    def analyze(text: str) -> Dict[str, float]:
-        """Analyze emotion from text using lexicon"""
+    def analyze(text: str) -> Tuple[str, float]:
+        """Analyze sentiment from text using lexicon"""
         text_lower = text.lower()
-        emotion_scores = {emotion: 0 for emotion in LexiconEmotionAnalyzer.EMOTIONS.keys()}
         
-        # Count emotion keywords
-        for emotion, keywords in LexiconEmotionAnalyzer.EMOTIONS.items():
+        positive_count = sum(1 for word in SimpleSentimentAnalyzer.POSITIVE_WORDS if word in text_lower)
+        negative_count = sum(1 for word in SimpleSentimentAnalyzer.NEGATIVE_WORDS if word in text_lower)
+        
+        if positive_count > negative_count:
+            return "positive", min(0.95, 0.6 + (positive_count * 0.1))
+        elif negative_count > positive_count:
+            return "negative", min(0.95, 0.6 + (negative_count * 0.1))
+        else:
+            return "neutral", 0.5
+    
+    @staticmethod
+    def analyze_emotions(text: str) -> Dict[str, float]:
+        """Analyze emotion breakdown from text"""
+        text_lower = text.lower()
+        emotion_scores = {emotion: 0 for emotion in SimpleSentimentAnalyzer.EMOTIONS.keys()}
+        
+        for emotion, keywords in SimpleSentimentAnalyzer.EMOTIONS.items():
             count = sum(1 for keyword in keywords if keyword in text_lower)
             emotion_scores[emotion] = count
         
-        # Normalize scores
         total = sum(emotion_scores.values())
         if total > 0:
             emotion_scores = {k: v / total for k, v in emotion_scores.items()}
@@ -54,50 +76,69 @@ class LexiconEmotionAnalyzer:
         return emotion_scores
 
 
-class BERTSentimentAnalyzer:
-    """BERT-based sentiment analysis"""
+class SentimentAnalyzer:
+    """Main sentiment analyzer - uses simple fallback method"""
     
     def __init__(self):
-        """Initialize BERT model"""
-        self.model_name = "nlptown/bert-base-multilingual-uncased-sentiment"
-        try:
-            self.pipe = pipeline(
-                "sentiment-analysis",
-                model=self.model_name,
-                device=-1  # CPU
-            )
-        except Exception as e:
-            print(f"Warning: Could not load BERT model: {e}")
-            self.pipe = None
+        """Initialize sentiment analyzer"""
+        self.analyzer = SimpleSentimentAnalyzer()
+        print("✓ Using SimpleSentimentAnalyzer for sentiment analysis")
     
-    async def analyze(self, text: str) -> tuple[str, float]:
-        """Analyze sentiment using BERT"""
-        if not self.pipe or len(text) < 5:
+    def analyze(self, text: str) -> Tuple[str, float]:
+        """Analyze sentiment using simple lexicon method"""
+        if not text or len(text.strip()) < 3:
             return "neutral", 0.5
         
         try:
-            # Run in thread pool to avoid blocking
-            loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(
-                None,
-                lambda: self.pipe(text[:512])[0]  # Limit to 512 tokens
-            )
-            
-            label = result['label'].lower()
-            score = result['score']
-            
-            # Map labels to our sentiment types
-            if 'positive' in label:
-                sentiment = 'positive'
-            elif 'negative' in label:
-                sentiment = 'negative'
-            else:
-                sentiment = 'neutral'
-            
-            return sentiment, float(score)
+            return self.analyzer.analyze(text)
         except Exception as e:
-            print(f"Error in BERT analysis: {e}")
+            print(f"Error in sentiment analysis: {e}")
             return "neutral", 0.5
+    
+    def analyze_with_emotions(self, text: str) -> Dict[str, any]:
+        """Analyze sentiment with emotion breakdown"""
+        if not text or len(text.strip()) < 3:
+            return {
+                "sentiment": "neutral",
+                "confidence": 0.5,
+                "emotion_breakdown": self.analyzer.analyze_emotions(""),
+                "recommendation": "Please provide more detailed feedback"
+            }
+        
+        try:
+            sentiment, confidence = self.analyzer.analyze(text)
+            emotions = self.analyzer.analyze_emotions(text)
+            
+            # Generate recommendation based on sentiment
+            if sentiment == "positive":
+                recommendation = "Great! Keep up the momentum and continue learning."
+            elif sentiment == "negative":
+                recommendation = "Let's work on improving your understanding. Don't hesitate to ask for help!"
+            else:
+                recommendation = "Your feedback is valuable. Please share more details to help us improve."
+            
+            return {
+                "sentiment": sentiment,
+                "confidence": confidence,
+                "emotion_breakdown": emotions,
+                "recommendation": recommendation,
+                "keywords": self._extract_keywords(text)
+            }
+        except Exception as e:
+            print(f"Error in sentiment analysis: {e}")
+            return {
+                "sentiment": "neutral",
+                "confidence": 0.5,
+                "emotion_breakdown": self.analyzer.analyze_emotions(""),
+                "recommendation": "An error occurred. Please try again."
+            }
+    
+    @staticmethod
+    def _extract_keywords(text: str) -> List[str]:
+        """Extract keywords from text (simple method)"""
+        words = text.lower().split()
+        keywords = [w.strip('.,!?') for w in words if len(w) > 3]
+        return list(set(keywords))[:5]  # Return top 5 unique keywords
 
 
 class KeywordExtractor:

@@ -1,12 +1,11 @@
 """
-API routes for authentication
+API routes for authentication (Synchronous - MySQL/pymysql)
 """
 from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.security import (
@@ -29,17 +28,15 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=AuthResponse)
-async def register(
+def register(
     user_create: UserCreate,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    db: Annotated[Session, Depends(get_db)],
 ):
     """Register a new user"""
     
     # Check if user already exists
-    result = await db.execute(
-        select(User).where(User.email == user_create.email)
-    )
-    if result.scalars().first():
+    existing_user = db.query(User).filter(User.email == user_create.email).first()
+    if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
@@ -55,8 +52,8 @@ async def register(
     )
     
     db.add(user)
-    await db.commit()
-    await db.refresh(user)
+    db.commit()
+    db.refresh(user)
     
     # Generate tokens
     access_token = create_access_token(
@@ -71,17 +68,14 @@ async def register(
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(
+def login(
     login_request: LoginRequest,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    db: Annotated[Session, Depends(get_db)],
 ):
     """Login user"""
     
     # Find user by email
-    result = await db.execute(
-        select(User).where(User.email == login_request.email)
-    )
-    user = result.scalars().first()
+    user = db.query(User).filter(User.email == login_request.email).first()
     
     if not user or not verify_password(login_request.password, user.hashed_password):
         raise HTTPException(
@@ -108,17 +102,17 @@ async def login(
 
 
 @router.get("/verify/{token}")
-async def verify_email(
+def verify_email(
     token: str,
-    db: Annotated[AsyncSession, Depends(get_db)],
+    db: Annotated[Session, Depends(get_db)],
 ):
     """Verify email (placeholder)"""
     return {"message": "Email verification feature coming soon"}
 
 
 @router.post("/refresh", response_model=AuthResponse)
-async def refresh_token(
-    db: Annotated[AsyncSession, Depends(get_db)],
+def refresh_token(
+    db: Annotated[Session, Depends(get_db)],
 ):
     """Refresh access token (placeholder)"""
     raise HTTPException(

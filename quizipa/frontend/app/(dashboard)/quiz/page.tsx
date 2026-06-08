@@ -5,28 +5,28 @@ import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
 import Navbar from '@/components/Navbar';
 import Badge from '@/components/ui/Badge';
-import Button from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Search, Filter } from 'lucide-react';
-import Input from '@/components/ui/Input';
+import { Input } from '@/components/ui/Input';
 
 export default function QuizCategoriesPage() {
   const router = useRouter();
   const { user } = useAuthStore();
   const [search, setSearch] = React.useState('');
 
-  const categories = [
-    { id: '1', name: 'Alkali Metals', elements: 'Li, Na, K, Rb, Cs, Fr', completed: true, score: 90 },
-    { id: '2', name: 'Alkaline Earth Metals', elements: 'Be, Mg, Ca, Sr, Ba, Ra', completed: true, score: 75 },
-    { id: '3', name: 'Transition Metals', elements: 'Sc–Zn, Y–Cd, La–Hg...', completed: false },
-    { id: '4', name: 'Post-Transition Metals', elements: 'Al, Ga, In, Sn, Tl, Pb...', completed: false },
-    { id: '5', name: 'Metalloids', elements: 'B, Si, Ge, As, Sb, Te, At', completed: true, score: 65 },
-    { id: '6', name: 'Reactive Non-Metals', elements: 'H, C, N, O, P, S, Se...', completed: false },
-    { id: '7', name: 'Noble Gases', elements: 'He, Ne, Ar, Kr, Xe, Rn, Og', completed: true, score: 90 },
-    { id: '8', name: 'Lanthanides', elements: 'Ce–Lu (57–71)', completed: false },
-    { id: '9', name: 'Actinides', elements: 'Th–Lr (90–103)', completed: false },
-    { id: '10', name: 'Unknown Properties', elements: 'Rf, Db, Sg, Bh... (104+)', completed: false },
-  ];
+const categories = [
+  { id: 'cat-001', name: 'Alkali Metals', elements: 'Li, Na, K, Rb, Cs, Fr', completed: true, score: 90 },
+  { id: 'cat-002', name: 'Alkaline Earth Metals', elements: 'Be, Mg, Ca, Sr, Ba, Ra', completed: false },
+  { id: 'cat-003', name: 'Transition Metals', elements: 'Sc–Zn, Y–Cd, La–Hg...', completed: false },
+  { id: 'cat-011', name: 'Post-Transition Metals', elements: 'Al, Ga, In, Sn, Tl, Pb...', completed: false },
+  { id: 'cat-009', name: 'Metalloids', elements: 'B, Si, Ge, As, Sb, Te, At', completed: false },
+  { id: 'cat-005', name: 'Reactive Non-Metals', elements: 'H, C, N, O, P, S, Se...', completed: false },
+  { id: 'cat-004', name: 'Noble Gases', elements: 'He, Ne, Ar, Kr, Xe, Rn, Og', completed: true, score: 90 },
+  { id: 'cat-007', name: 'Lanthanides', elements: 'Ce–Lu (57–71)', completed: false },
+  { id: 'cat-008', name: 'Actinides', elements: 'Th–Lr (90–103)', completed: false },
+  { id: 'cat-012', name: 'Unknown Properties', elements: 'Rf, Db, Sg, Bh... (104+)', completed: false },
+];
 
   const filteredCategories = categories.filter((cat) =>
     cat.name.toLowerCase().includes(search.toLowerCase())
@@ -83,7 +83,7 @@ export default function QuizCategoriesPage() {
                   variant="primary"
                   size="sm"
                   className="w-full"
-                  onClick={(e) => {
+                  onClick={(e: React.MouseEvent) => {
                     e.stopPropagation();
                     router.push(`/quiz/${category.id}`);
                   }}

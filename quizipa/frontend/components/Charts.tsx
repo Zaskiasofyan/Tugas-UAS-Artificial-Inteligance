@@ -25,7 +25,7 @@ export const LineChartComponent: React.FC<ChartProps> = ({
         <CartesianGrid strokeDasharray="3 3" stroke="#1A2649" />
         <XAxis dataKey={xAxisKey} stroke="#888" />
         <YAxis stroke="#888" />
-        <Tooltip contentStyle={{ backgroundColor: '#0E1330', border: '1px solid #1A2649' }} />
+        <Tooltip contentStyle={{ backgroundColor: '#0E1330', border: '1px solid #1A2649' }}/>
         <Legend />
         <Line
           type="monotone"

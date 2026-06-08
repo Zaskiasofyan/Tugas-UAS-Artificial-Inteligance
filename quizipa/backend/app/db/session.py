@@ -1,34 +1,37 @@
 """
-Database connection and session management
+Database connection and session management (MySQL / pymysql - Synchronous)
 """
-from typing import AsyncGenerator
+from typing import Generator
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import NullPool
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, Session
 
 from app.core.config import settings
 
-# Create async engine
-engine = create_async_engine(
-    settings.DATABASE_URL.replace("postgresql+psycopg2://", "postgresql+asyncpg://"),
+# Create sync engine for MySQL (pymysql driver)
+engine = create_engine(
+    settings.DATABASE_URL,
     echo=settings.DEBUG,
-    poolclass=NullPool,
-    future=True,
+    pool_pre_ping=True,  # Reconnect on stale connections
+    pool_size=5,
+    max_overflow=10,
 )
 
-# Async session factory
-AsyncSessionLocal = sessionmaker(
+# Session factory for synchronous sessions
+SessionLocal = sessionmaker(
     engine,
-    class_=AsyncSession,
+    class_=Session,
     expire_on_commit=False,
 )
 
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    """Get database session"""
-    async with AsyncSessionLocal() as session:
-        try:
-            yield session
-        finally:
-            await session.close()
+def get_db() -> Generator[Session, None, None]:
+    """Get database session dependency"""
+    db = SessionLocal()
+    try:
+        yield db
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()

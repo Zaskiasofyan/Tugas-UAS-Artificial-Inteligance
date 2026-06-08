@@ -19,43 +19,26 @@ interface AuthStore {
   logout: () => void;
 }
 
-export const useAuthStore = create<AuthStore>((set) => ({
-  user: null,
-  token: null,
-  isLoading: false,
-  
-  setUser: (user) => {
-    set({ user });
-    if (typeof window !== 'undefined') {
-      if (user) {
-        localStorage.setItem('user', JSON.stringify(user));
-      } else {
-        localStorage.removeItem('user');
-      }
+import { persist } from 'zustand/middleware';
+
+export const useAuthStore = create<AuthStore>()(
+  persist(
+    (set) => ({
+      user: null,
+      token: null,
+      isLoading: false,
+      
+      setUser: (user) => set({ user }),
+      setToken: (token) => set({ token }),
+      setLoading: (loading) => set({ isLoading: loading }),
+      logout: () => set({ user: null, token: null }),
+    }),
+    {
+      name: 'auth-storage', // name of the item in the storage (must be unique)
+      partialize: (state) => ({ user: state.user, token: state.token }), // only persist user and token
     }
-  },
-  
-  setToken: (token) => {
-    set({ token });
-    if (typeof window !== 'undefined') {
-      if (token) {
-        localStorage.setItem('auth_token', token);
-      } else {
-        localStorage.removeItem('auth_token');
-      }
-    }
-  },
-  
-  setLoading: (loading) => set({ isLoading: loading }),
-  
-  logout: () => {
-    set({ user: null, token: null });
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('user');
-      localStorage.removeItem('auth_token');
-    }
-  },
-}));
+  )
+);
 
 interface QuizStore {
   currentQuiz: any | null;

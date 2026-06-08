@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from jose import JWTError, jwt
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.security import decode_token
@@ -14,9 +14,13 @@ from app.db.session import get_db
 from app.models.models import User
 
 
-async def get_current_user(
-    token: str = Depends(lambda: None),  # Will be replaced with OAuth2PasswordBearer
-    db: Annotated[AsyncSession, Depends(get_db)] = None,
+from fastapi.security import OAuth2PasswordBearer
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+
+def get_current_user(
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db: Annotated[Session, Depends(get_db)] = None,
 ) -> User:
     """Get current authenticated user from token"""
     
@@ -33,10 +37,7 @@ async def get_current_user(
             detail="Invalid authentication token"
         )
     
-    result = await db.execute(
-        select(User).where(User.id == payload.sub)
-    )
-    user = result.scalars().first()
+    user = db.query(User).filter(User.id == payload.sub).first()
     
     if not user:
         raise HTTPException(
@@ -47,7 +48,7 @@ async def get_current_user(
     return user
 
 
-async def get_student_user(
+def get_student_user(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """Ensure current user is a student"""
@@ -59,7 +60,7 @@ async def get_student_user(
     return current_user
 
 
-async def get_teacher_user(
+def get_teacher_user(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """Ensure current user is a teacher"""
